@@ -4550,7 +4550,7 @@ export default function OrdersPage() {
                         </div>
                         <p className="text-[11px] text-muted-foreground leading-relaxed">
                           Unused payments of this amount are listed first, then the rest of this day. Search keeps only that amount.
-                          The day ends when shifts close, so the next morning this stays empty until a payment arrives.
+                          Payments from today stay here after the shift closes. The next morning this stays empty until a payment arrives.
                         </p>
                       </div>
                       <div className="space-y-2">

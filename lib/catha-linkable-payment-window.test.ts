@@ -76,6 +76,28 @@ describe("resolveLinkablePaymentWindow", () => {
     expect(window.after?.toISOString()).toBe(earlierClose.toISOString())
   })
 
+  it("keeps the closed shift's payments linkable until the next Nairobi morning", () => {
+    const window = resolveLinkablePaymentWindow(
+      [
+        {
+          startedAt: new Date("2026-11-12T05:00:00.000Z"),
+          endedAt: yesterdayClose,
+          status: "COMPLETED",
+          businessDate: "2026-11-12",
+        },
+        {
+          startedAt: todayStart,
+          endedAt: middayClose,
+          status: "COMPLETED",
+          businessDate: "2026-11-13",
+        },
+      ],
+      new Date("2026-11-13T16:00:00.000Z")
+    )
+    expect(window.dayClosed).toBe(false)
+    expect(window.after?.toISOString()).toBe(yesterdayClose.toISOString())
+  })
+
   it("starts at the first clock-in when nothing was closed before it", () => {
     const window = resolveLinkablePaymentWindow([
       {

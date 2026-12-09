@@ -1,8 +1,11 @@
 /**
  * Business day for the Orders "Link existing" picker.
- * The day stays open while any shift is still open, and it ends at the latest
- * shift close. The next morning, before any new payment, the window is empty.
+ * The day stays open while any shift is still open. After the last shift closes,
+ * that day's payments stay linkable until the next Nairobi morning. The next
+ * morning, before any new payment, the window is empty.
  */
+
+import { getEatBusinessDate } from "@/lib/catha-shift-time"
 
 export type ShiftWindowSource = {
   startedAt: Date | string | null | undefined
@@ -43,14 +46,32 @@ export function normalizeShiftForWindow(shift: ShiftWindowSource): NormShift | n
   return { start, end, businessDate }
 }
 
-export function resolveLinkablePaymentWindow(shifts: ShiftWindowSource[]): LinkablePaymentWindow {
+function shiftBusinessDate(row: NormShift): string | null {
+  return row.businessDate || getEatBusinessDate(new Date(row.start))
+}
+
+export function resolveLinkablePaymentWindow(
+  shifts: ShiftWindowSource[],
+  now: Date = new Date()
+): LinkablePaymentWindow {
+  const nowMs = now.getTime()
   const rows = shifts.map(normalizeShiftForWindow).filter((row): row is NormShift => row != null)
   const open = rows.filter((row) => row.end == null)
 
   if (open.length === 0) {
-    const closes = rows.map((row) => row.end).filter((end): end is number => end != null)
+    const closes = rows.map((row) => row.end).filter((end): end is number => end != null && end <= nowMs)
     if (closes.length === 0) return { after: null, dayClosed: false }
-    return { after: new Date(Math.max(...closes)), dayClosed: true }
+    const latestClose = Math.max(...closes)
+    const latestRow = rows.find((row) => row.end === latestClose)
+    const closeDay = latestRow ? shiftBusinessDate(latestRow) : getEatBusinessDate(new Date(latestClose))
+    if (closeDay && closeDay === getEatBusinessDate(now)) {
+      const dayStart = Math.min(
+        ...rows.filter((row) => shiftBusinessDate(row) === closeDay).map((row) => row.start)
+      )
+      const prior = closes.filter((end) => end <= dayStart)
+      return { after: new Date(prior.length > 0 ? Math.max(...prior) : dayStart), dayClosed: false }
+    }
+    return { after: new Date(latestClose), dayClosed: true }
   }
 
   const dates = new Set(open.map((row) => row.businessDate).filter((date): date is string => !!date))
