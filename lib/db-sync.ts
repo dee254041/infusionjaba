@@ -68,6 +68,9 @@ const MAX_WRITE_ATTEMPTS = 50
  */
 const MAX_ITEM_AGE_MS = 24 * 60 * 60 * 1000 // 24 hours
 
+/** A long secondary outage must not keep every write's payload in memory. */
+const MAX_RETRY_QUEUE = 100
+
 /** How often the retry processor fires (ms). */
 const RETRY_INTERVAL_MS = 30_000
 
@@ -217,6 +220,9 @@ function enqueueRetry(payload: {
     lastAttemptAt: new Date(),
   }
   retryQueue.push(item)
+  if (retryQueue.length > MAX_RETRY_QUEUE) {
+    retryQueue.splice(0, retryQueue.length - MAX_RETRY_QUEUE)
+  }
   scheduleRetryProcessor()
   console.warn(
     `[DB-Sync] ⚠️  Queued for secondary retry — ${payload.method} on` +

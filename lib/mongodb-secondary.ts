@@ -32,7 +32,7 @@ const secondaryOptions: MongoClientOptions = {
   socketTimeoutMS: 8_000,
   connectTimeoutMS: 4_000,
   retryWrites: true,
-  maxPoolSize: 5,
+  maxPoolSize: 1,
   minPoolSize: 0,
   heartbeatFrequencyMS: 60_000,
   directConnection: false,

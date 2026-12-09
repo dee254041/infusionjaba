@@ -168,16 +168,33 @@ export async function aggregateShiftOrderStats(
   ]
   if (userIdKey) attributions.push({ cashierUserId: userIdKey })
   if (!attributions.length) return calculateShiftOrderStatsFromRows([])
-  const rows = await db
-    .collection('orders')
-    .find({
-      $or: attributions,
-    })
-    .toArray()
-  const rowsInShift = rows.filter((row) => {
+  // Stream and keep only the fields the totals use. Loading every full order
+  // (line items included) for each shift close was exhausting the server's memory.
+  const cursor = db.collection('orders').find(
+    { $or: attributions },
+    {
+      projection: {
+        status: 1,
+        total: 1,
+        paymentLines: 1,
+        paymentMethod: 1,
+        refundTotal: 1,
+        refundAmount: 1,
+        discountTotal: 1,
+        discountPercent: 1,
+        timestamp: 1,
+        createdAt: 1,
+        paidAt: 1,
+        updatedAt: 1,
+      },
+      batchSize: 200,
+    }
+  )
+  const rowsInShift: Array<Record<string, any>> = []
+  for await (const row of cursor) {
     const eventTime = extractOrderTime(row as Record<string, unknown>)
-    if (!eventTime) return false
-    return eventTime >= startedAt && eventTime <= endedAt
-  })
+    if (!eventTime) continue
+    if (eventTime >= startedAt && eventTime <= endedAt) rowsInShift.push(row)
+  }
   return calculateShiftOrderStatsFromRows(rowsInShift)
 }

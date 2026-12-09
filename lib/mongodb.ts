@@ -18,7 +18,7 @@ const options: MongoClientOptions = {
   connectTimeoutMS: 10000,
   retryWrites: true,
   retryReads: true,
-  maxPoolSize: 5,
+  maxPoolSize: 2,
   minPoolSize: 0,
   maxIdleTimeMS: 20000,
   heartbeatFrequencyMS: 60000,
