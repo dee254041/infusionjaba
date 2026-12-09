@@ -27,3 +27,17 @@ export function getOrderReceiptUrl(orderId: string, baseUrl?: string): string {
   const id = String(orderId || "").trim()
   return `${publicSiteOrigin(baseUrl)}/r/${encodeURIComponent(id)}`
 }
+
+/** Keep the path, but send infusionjaba.co.ke traffic to www. M-Pesa rejects a split host. */
+export function canonicalSiteUrl(value: string): string {
+  const raw = value.trim()
+  if (!raw) return raw
+  try {
+    const url = new URL(raw.includes("://") ? raw : `https://${raw}`)
+    if (url.hostname === "infusionjaba.co.ke") url.hostname = "www.infusionjaba.co.ke"
+    if (url.protocol === "http:" && url.hostname.endsWith("infusionjaba.co.ke")) url.protocol = "https:"
+    return url.toString()
+  } catch {
+    return raw
+  }
+}

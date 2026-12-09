@@ -3,6 +3,8 @@
  * Handles authentication, STK Push, and C2B operations
  */
 
+import { canonicalSiteUrl, publicSiteOrigin } from '@/lib/pay-url'
+
 export interface MpesaConfig {
   consumerKey: string
   consumerSecret: string
@@ -141,7 +143,9 @@ export async function initiateSTKPush(
       PartyA: phoneNumber,
       PartyB: '5694492',
       PhoneNumber: phoneNumber,
-      CallBackURL: config.callbackUrl || `${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/mpesa/callback`,
+      CallBackURL: canonicalSiteUrl(
+        config.callbackUrl || `${publicSiteOrigin()}/api/mpesa/callback`
+      ),
       AccountReference: request.accountReference,
       TransactionDesc: request.transactionDesc || 'Payment',
     }
@@ -243,6 +247,8 @@ export async function registerC2BUrls(
     if (!validationUrl || !confirmationUrl) {
       throw new Error('Validation URL and Confirmation URL are required')
     }
+    validationUrl = canonicalSiteUrl(validationUrl)
+    confirmationUrl = canonicalSiteUrl(confirmationUrl)
 
     // Get fresh access token
     console.log('[M-Pesa] Generating access token for C2B URL registration...')

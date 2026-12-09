@@ -10,7 +10,7 @@ const contentSecurityPolicy = [
   "font-src 'self' data:",
   "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://va.vercel-scripts.com https://vitals.vercel-insights.com",
   "frame-src 'self' https://accounts.google.com",
-  "form-action 'self' https://accounts.google.com",
+  "form-action 'self' https://infusionjaba.co.ke https://www.infusionjaba.co.ke https://accounts.google.com",
 ].join("; ")
 
 const nextConfig = {

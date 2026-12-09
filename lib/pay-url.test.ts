@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getOrderReceiptUrl, publicSiteOrigin } from '@/lib/pay-url'
+import { canonicalSiteUrl, getOrderReceiptUrl, publicSiteOrigin } from '@/lib/pay-url'
 
 describe('public receipt links', () => {
   it('uses www so the link hits the shop, not the bare domain', () => {
@@ -18,6 +18,15 @@ describe('public receipt links', () => {
     expect(publicSiteOrigin('https://infusionjaba.co.ke')).toBe('https://www.infusionjaba.co.ke')
     expect(getOrderReceiptUrl('P068657', 'https://infusionjaba.co.ke')).toBe(
       'https://www.infusionjaba.co.ke/r/P068657'
+    )
+  })
+
+  it('sends M-Pesa callbacks to www and keeps the path', () => {
+    expect(canonicalSiteUrl('https://infusionjaba.co.ke/api/mpesa/callback')).toBe(
+      'https://www.infusionjaba.co.ke/api/mpesa/callback'
+    )
+    expect(canonicalSiteUrl('http://infusionjaba.co.ke/api/c2b/confirmation')).toBe(
+      'https://www.infusionjaba.co.ke/api/c2b/confirmation'
     )
   })
 })

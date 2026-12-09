@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getDatabase } from '@/lib/mongodb'
 import { registerC2BUrls, type MpesaConfig } from '@/lib/mpesa'
+import { canonicalSiteUrl, publicSiteOrigin } from '@/lib/pay-url'
 import { auth } from '@/lib/auth-catha'
 import { normalizePermissions, hasCathaPermission } from '@/lib/catha-permissions-model'
 import { requireMpesaEditSession } from '@/lib/catha-mpesa-integration-guard'
@@ -30,19 +31,9 @@ export async function POST(request: Request) {
     }
 
     // Get base URL - prefer NEXTAUTH_URL (production URL), then NEXT_PUBLIC_BASE_URL, then default
-    let baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'
-    
-    // Ensure HTTPS in production (M-Pesa requires HTTPS for production URLs)
-    if (settings.mpesa.environment === 'production' && !baseUrl.startsWith('https://')) {
-      console.warn('[M-Pesa] Warning: Production environment requires HTTPS URLs')
-      // Try to convert to HTTPS if we have a domain
-      if (baseUrl.includes('infusionjaba.co.ke')) {
-        baseUrl = baseUrl.replace('http://', 'https://')
-      }
-    }
-    
-    const validationUrl = settings.mpesa.validationUrl || `${baseUrl}/api/c2b/validation`
-    const confirmationUrl = settings.mpesa.confirmationUrl || `${baseUrl}/api/c2b/confirmation`
+    const baseUrl = publicSiteOrigin()
+    const validationUrl = canonicalSiteUrl(settings.mpesa.validationUrl || `${baseUrl}/api/c2b/validation`)
+    const confirmationUrl = canonicalSiteUrl(settings.mpesa.confirmationUrl || `${baseUrl}/api/c2b/confirmation`)
     
     // Validate URLs are HTTPS in production
     if (settings.mpesa.environment === 'production') {

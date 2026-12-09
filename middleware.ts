@@ -170,8 +170,40 @@ function nextWithShopHints(request: NextRequest, requestHeaders?: Headers) {
   return NextResponse.next({ request: { headers } })
 }
 
+const APEX_SESSION_COOKIES = [
+  'catha.session-token',
+  '__Secure-catha.session-token',
+  'authjs.session-token',
+  '__Secure-authjs.session-token',
+  'authjs.callback-url',
+  '__Secure-authjs.callback-url',
+  'authjs.csrf-token',
+  '__Secure-authjs.csrf-token',
+  '__Host-authjs.csrf-token',
+]
+
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname ?? ''
+  const hostname = (request.headers.get('host') || '').split(':')[0].toLowerCase()
+  // Staff often open infusionjaba.co.ke while sign-out posts to www. Those are
+  // different sites, so the browser blocks the form. Send the bare domain to www.
+  if (hostname === 'infusionjaba.co.ke' && request.method !== 'POST' && request.method !== 'PUT' && request.method !== 'PATCH') {
+    const url = request.nextUrl.clone()
+    url.protocol = 'https:'
+    url.hostname = 'www.infusionjaba.co.ke'
+    const res = NextResponse.redirect(url, 302)
+    for (const name of APEX_SESSION_COOKIES) {
+      const locked = name.startsWith('__Host-') || name.startsWith('__Secure-')
+      res.cookies.set(name, '', {
+        path: '/',
+        maxAge: 0,
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: locked || true,
+      })
+    }
+    return res
+  }
   if (STATIC_FILE.test(pathname)) return NextResponse.next()
   // Receipt links are public and cached. Skip the site-status lookup so opening one
   // does not ask the database whether the marketing site is online.
