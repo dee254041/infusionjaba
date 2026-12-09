@@ -70,6 +70,7 @@ export const cathaAuth = NextAuth({
   trustHost: true,
   basePath: '/api/auth/catha',
   secret: CATHA_SECRET,
+  pages: { signOut: '/api/catha/logout' },
   session: { strategy: 'jwt', maxAge: 30 * 24 * 60 * 60 },
   cookies: {
     sessionToken: {

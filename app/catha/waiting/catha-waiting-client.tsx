@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 
 export function CathaWaitingClient({ email }: { email: string }) {
   const router = useRouter()
-  const signOutUrl = '/api/auth/catha/signout?callbackUrl=' + encodeURIComponent('/catha/login')
+  const signOutUrl = '/api/catha/logout'
 
   return (
     <div className="w-full max-w-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm text-center space-y-4">

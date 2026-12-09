@@ -199,7 +199,7 @@ export function Sidebar() {
           }
         }
       } catch {}
-      window.location.href = '/api/auth/catha/signout?callbackUrl=' + encodeURIComponent('/catha/login')
+      window.location.href = '/api/catha/logout'
       return
     }
     await signOut({ callbackUrl: '/catha' })
