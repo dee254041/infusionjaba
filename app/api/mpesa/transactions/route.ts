@@ -9,6 +9,7 @@ import {
   linkedMpesaRowsFromOrderDoc,
 } from '@/lib/catha-mpesa-order-allocations'
 import { linkablePaymentDay } from '@/lib/catha-linkable-payment-window'
+import { runWithoutShopScope } from '@/lib/shops/als'
 import { auth } from '@/lib/auth-catha'
 import { readActiveShopForSession } from '@/lib/shops/context'
 
@@ -134,23 +135,46 @@ export async function GET(request: Request) {
       findLimit = Math.min(500, Math.max(recentLimit * 8, recentLimit + 60))
     }
 
-    // Link existing shows this Nairobi calendar day only. A shift close does not
-    // hide payments. Receipt search stays unscoped so a known code can still be linked.
+    // Link existing shows this Nairobi calendar day only. Paybill payments are
+    // stored as VALIDATION until the confirmation callback, so those count too.
+    // Receipt search stays unscoped so a known code can still be linked.
     let businessDayLabel: string | null = null
-    if (linkableOnly && !search) {
+    const linkableToday = linkableOnly && !search
+    if (linkableToday) {
+      delete query.status
       const day = linkablePaymentDay()
       businessDayLabel = day.dateLabel
-      query.createdAt = { ...(query.createdAt || {}), $gte: day.start, $lt: day.end }
+      query.$and = [
+        ...(Array.isArray(query.$and) ? query.$and : []),
+        {
+          $or: [
+            { createdAt: { $gte: day.start, $lt: day.end } },
+            { transaction_date: { $gte: day.start, $lt: day.end } },
+          ],
+        },
+        {
+          status: {
+            $in: ['COMPLETED', 'Completed', 'SUCCESS', 'Success', 'PAID', 'Paid', 'VALIDATION'],
+          },
+        },
+      ]
       findLimit = 400
     }
 
-    // Get transactions
-    const transactions = await db
-      .collection('mpesa_transactions')
-      .find(query)
-      .sort({ createdAt: -1 })
-      .limit(findLimit)
-      .toArray()
+    // Shared-till payments have no shopId. Read them without the shop filter,
+    // then keep this shop's rows and the unassigned till rows.
+    const shopId = activeShop.shop.shopId
+    const found = linkableToday
+      ? await runWithoutShopScope(() =>
+          db.collection('mpesa_transactions').find(query).sort({ createdAt: -1 }).limit(findLimit).toArray()
+        )
+      : await db.collection('mpesa_transactions').find(query).sort({ createdAt: -1 }).limit(findLimit).toArray()
+    const transactions = linkableToday
+      ? found.filter((tx) => {
+          const owner = tx.shopId == null || tx.shopId === '' ? '' : String(tx.shopId)
+          return !owner || owner === shopId
+        })
+      : found
 
     // Resolve linked order status for each transaction (used by lightweight link flow in Orders)
     const accountRefs = Array.from(

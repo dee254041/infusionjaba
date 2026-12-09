@@ -4390,12 +4390,15 @@ export default function OrdersPage() {
                     const linkedIds = new Set(
                       linkedRows.map((p) => (p?.transactionId != null ? String(p.transactionId) : "")).filter(Boolean)
                     )
-                    const candidateTxs = mpesaLinkCandidates.filter(
-                      (tx) =>
-                        tx.status === "COMPLETED" &&
+                    const candidateTxs = mpesaLinkCandidates.filter((tx) => {
+                      const status = String(tx.status || "").toUpperCase()
+                      return (
                         tx.id &&
+                        status !== "FAILED" &&
+                        status !== "CANCELLED" &&
                         !linkedIds.has(String(tx.id))
-                    )
+                      )
+                    })
                     const typedExact = Number(mpesaExactAmountSearch)
                     const priorityAmount =
                       mpesaExactAmountSearch.trim() !== "" && Number.isFinite(typedExact)
