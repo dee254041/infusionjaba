@@ -4549,8 +4549,8 @@ export default function OrdersPage() {
                           </Button>
                         </div>
                         <p className="text-[11px] text-muted-foreground leading-relaxed">
-                          Unused payments of this amount are listed first, then the rest of this day. Search keeps only that amount.
-                          Payments from today stay here after the shift closes. The next morning this stays empty until a payment arrives.
+                          Unused payments of this amount are listed first, then the rest of today. Search keeps only that amount.
+                          Today is midnight to midnight, Nairobi time.
                         </p>
                       </div>
                       <div className="space-y-2">
@@ -4561,8 +4561,8 @@ export default function OrdersPage() {
                         {!loadingMpesaCandidates && orderedTxs.length === 0 && (
                           <p className="text-sm text-muted-foreground text-center py-6 px-2 rounded-lg border border-dashed">
                             {exactMode
-                              ? `No payments of KSh ${Number(priorityAmount || 0).toFixed(2)} left since the last shift close.`
-                              : "No payments since the last shift close. New payments show up here once they come in."}
+                              ? `No payments of KSh ${Number(priorityAmount || 0).toFixed(2)} today.`
+                              : "No payments yet today. New payments show up here once they come in."}
                           </p>
                         )}
                         {loadingMpesaCandidates && (

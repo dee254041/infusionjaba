@@ -1,113 +1,21 @@
 import { describe, expect, it } from "vitest"
 import {
+  linkablePaymentDay,
   partitionLinkablePayments,
-  resolveLinkablePaymentWindow,
 } from "@/lib/catha-linkable-payment-window"
 
-const yesterdayClose = new Date("2026-11-12T20:00:00.000Z")
-const todayStart = new Date("2026-11-13T05:00:00.000Z")
-const middayClose = new Date("2026-11-13T13:00:00.000Z")
-
-describe("resolveLinkablePaymentWindow", () => {
-  it("has no lower bound when the lounge has never run a shift", () => {
-    expect(resolveLinkablePaymentWindow([])).toEqual({ after: null, dayClosed: false })
+describe("linkablePaymentDay", () => {
+  it("covers the Nairobi calendar day from midnight to the next midnight", () => {
+    const day = linkablePaymentDay(new Date("2026-12-09T10:00:00.000Z"))
+    expect(day.dateLabel).toBe("2026-12-09")
+    expect(day.start.toISOString()).toBe("2026-12-08T21:00:00.000Z")
+    expect(day.end.toISOString()).toBe("2026-12-09T21:00:00.000Z")
   })
 
-  it("treats the morning after every shift closed as a new empty day", () => {
-    const window = resolveLinkablePaymentWindow([
-      {
-        startedAt: new Date("2026-11-12T05:00:00.000Z"),
-        endedAt: yesterdayClose,
-        status: "COMPLETED",
-        businessDate: "2026-11-12",
-      },
-      {
-        startedAt: todayStart,
-        endedAt: middayClose,
-        status: "AUTO_CLOSED",
-        businessDate: "2026-11-13",
-      },
-    ])
-    expect(window.dayClosed).toBe(true)
-    expect(window.after?.toISOString()).toBe(middayClose.toISOString())
-  })
-
-  it("keeps the whole business date while any shift is still open", () => {
-    const window = resolveLinkablePaymentWindow([
-      {
-        startedAt: new Date("2026-11-12T05:00:00.000Z"),
-        endedAt: yesterdayClose,
-        status: "COMPLETED",
-        businessDate: "2026-11-12",
-      },
-      {
-        startedAt: todayStart,
-        endedAt: middayClose,
-        status: "COMPLETED",
-        businessDate: "2026-11-13",
-      },
-      {
-        startedAt: new Date("2026-11-13T06:00:00.000Z"),
-        endedAt: null,
-        status: "ACTIVE",
-        businessDate: "2026-11-13",
-      },
-    ])
-    expect(window.dayClosed).toBe(false)
-    expect(window.after?.toISOString()).toBe(yesterdayClose.toISOString())
-  })
-
-  it("keeps yesterday open when a shift was never closed", () => {
-    const earlierClose = new Date("2026-11-11T20:00:00.000Z")
-    const window = resolveLinkablePaymentWindow([
-      {
-        startedAt: new Date("2026-11-11T05:00:00.000Z"),
-        endedAt: earlierClose,
-        status: "COMPLETED",
-        businessDate: "2026-11-11",
-      },
-      {
-        startedAt: new Date("2026-11-12T05:00:00.000Z"),
-        status: "PENDING_CLOSURE",
-        businessDate: "2026-11-12",
-      },
-    ])
-    expect(window.dayClosed).toBe(false)
-    expect(window.after?.toISOString()).toBe(earlierClose.toISOString())
-  })
-
-  it("keeps the closed shift's payments linkable until the next Nairobi morning", () => {
-    const window = resolveLinkablePaymentWindow(
-      [
-        {
-          startedAt: new Date("2026-11-12T05:00:00.000Z"),
-          endedAt: yesterdayClose,
-          status: "COMPLETED",
-          businessDate: "2026-11-12",
-        },
-        {
-          startedAt: todayStart,
-          endedAt: middayClose,
-          status: "COMPLETED",
-          businessDate: "2026-11-13",
-        },
-      ],
-      new Date("2026-11-13T16:00:00.000Z")
-    )
-    expect(window.dayClosed).toBe(false)
-    expect(window.after?.toISOString()).toBe(yesterdayClose.toISOString())
-  })
-
-  it("starts at the first clock-in when nothing was closed before it", () => {
-    const window = resolveLinkablePaymentWindow([
-      {
-        startedAt: todayStart,
-        status: "ACTIVE",
-        businessDate: "2026-11-13",
-      },
-    ])
-    expect(window.dayClosed).toBe(false)
-    expect(window.after?.toISOString()).toBe(todayStart.toISOString())
+  it("keeps a payment made after a shift close inside the same day", () => {
+    const day = linkablePaymentDay(new Date("2026-12-09T15:00:00.000Z"))
+    const paidAt = new Date("2026-12-09T08:00:00.000Z")
+    expect(paidAt >= day.start && paidAt < day.end).toBe(true)
   })
 })
 
