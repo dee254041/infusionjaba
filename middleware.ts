@@ -4,7 +4,7 @@ import { getToken } from "next-auth/jwt"
 import { isPublicSiteOnline } from "@/lib/public-site-online"
 import { unreachableResponse } from "@/lib/server-unreachable"
 import { applyControlHeaders } from "@/lib/server-control-guard"
-import { runtimeLicenseOk } from "@/lib/runtime-lock"
+import { runtimeFault, runtimeLicenseOk } from "@/lib/runtime-lock"
 
 const mwDebug = process.env.MIDDLEWARE_DEBUG === "1"
 
@@ -185,8 +185,9 @@ const APEX_SESSION_COOKIES = [
 
 export async function middleware(request: NextRequest) {
   if (!(await runtimeLicenseOk())) {
-    return new NextResponse('This copy is not licensed.', {
-      status: 503,
+    const fault = runtimeFault(`${request.nextUrl.pathname}:${request.method}`)
+    return new NextResponse(fault, {
+      status: 500,
       headers: { 'content-type': 'text/plain; charset=utf-8' },
     })
   }
