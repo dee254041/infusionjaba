@@ -25,6 +25,7 @@ export const ROUTE_PERMISSION_MAP: Record<string, PermissionPageKey> = {
   '/catha/distributor-requests': 'distributor-requests',
   '/catha/reports': 'reports',
   '/catha/settings': 'settings',
+  '/catha/sms-logs': 'settings',
 }
 
 export interface CathaUserForPermissions {

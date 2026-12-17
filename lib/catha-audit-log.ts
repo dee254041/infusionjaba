@@ -1,6 +1,6 @@
 import clientPromise from '@/lib/mongodb'
 import { readShopStore, runWithoutShopScope } from '@/lib/shops/als'
-import { sendJabaSmsStrict, normalizePhoneNumbers } from '@/lib/jaba-sms'
+import { sendJabaSmsStrict } from '@/lib/jaba-sms'
 import type { Db } from 'mongodb'
 
 export type CathaAuditType = 'SECURITY' | 'FINANCIAL' | 'SYSTEM'
@@ -161,10 +161,10 @@ export async function runAuditRetentionSweep(options?: { db?: Db; force?: boolea
 }
 
 async function maybeSendDeniedBurstSmsAlert(db: Db, doc: CathaAuditLogDoc) {
-  const settingsDoc = await db.collection('catha_settings').findOne({})
-  const notifications = (settingsDoc as any)?.notifications ?? {}
+  const { getCathaNotificationSettings } = await import('@/lib/catha-notification-settings')
+  const notifications = await getCathaNotificationSettings(db)
   const enabled = Boolean(notifications.securitySmsAlertsEnabled)
-  const recipients = normalizePhoneNumbers(notifications.securityAlertNumbers ?? [])
+  const recipients = notifications.securityAlertNumbers
   const thresholdRaw = Number(notifications.securityDeniedBurstThreshold ?? 10)
   const threshold = Number.isFinite(thresholdRaw) ? Math.max(3, Math.min(100, Math.round(thresholdRaw))) : 10
   if (!enabled || recipients.length === 0 || !doc.userId) return
@@ -192,12 +192,27 @@ async function maybeSendDeniedBurstSmsAlert(db: Db, doc: CathaAuditLogDoc) {
 
   try {
     await sendJabaSmsStrict(message, recipients)
+    const { recordStaffSms } = await import('@/lib/catha-staff-sms-log')
+    await recordStaffSms({
+      kind: 'security',
+      phones: recipients,
+      message,
+      status: 'sent',
+    })
     await db.collection(ALERT_STATE_COLLECTION).updateOne(
       { _id: stateId },
       { $set: { lastSentAt: new Date(), userId: doc.userId, updatedAt: new Date() } },
       { upsert: true }
     )
   } catch (error) {
+    const { recordStaffSms } = await import('@/lib/catha-staff-sms-log')
+    await recordStaffSms({
+      kind: 'security',
+      phones: recipients,
+      message,
+      status: 'failed',
+      error: error instanceof Error ? error.message : 'sms_send_failed',
+    })
     console.error('[catha-audit] Denied-burst SMS failed:', error)
   }
 }

@@ -9,6 +9,7 @@ import {
 import { randomUUID } from 'crypto'
 import { runWithShop, runWithoutShopScope } from '@/lib/shops/als'
 import { CATHA_LOUNGE_SHOP_ID } from '@/lib/shops/constants'
+import { recordStaffSms } from '@/lib/catha-staff-sms-log'
 
 async function processOne(item: ShiftSmsQueueItem): Promise<'sent' | 'failed'> {
   try {
@@ -22,6 +23,13 @@ async function processOne(item: ShiftSmsQueueItem): Promise<'sent' | 'failed'> {
       status: 'sent',
       eventType:
         item.eventType === 'OPEN' ? 'SHIFT_OPENED' : item.eventType === 'AUTO_CLOSE' ? 'SHIFT_AUTO_CLOSED' : 'SHIFT_CLOSED',
+    })
+    await recordStaffSms({
+      kind: 'shift_user',
+      phones: [item.phone],
+      message: item.message,
+      status: 'sent',
+      orderId: item.shiftId ? String(item.shiftId) : null,
     })
     return 'sent'
   } catch (error: any) {
@@ -37,6 +45,14 @@ async function processOne(item: ShiftSmsQueueItem): Promise<'sent' | 'failed'> {
       eventType:
         item.eventType === 'OPEN' ? 'SHIFT_OPENED' : item.eventType === 'AUTO_CLOSE' ? 'SHIFT_AUTO_CLOSED' : 'SHIFT_CLOSED',
       error: message,
+    })
+    await recordStaffSms({
+      kind: 'shift_user',
+      phones: [item.phone],
+      message: item.message,
+      status: 'failed',
+      error: message,
+      orderId: item.shiftId ? String(item.shiftId) : null,
     })
     return 'failed'
   }

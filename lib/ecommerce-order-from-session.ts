@@ -79,6 +79,7 @@ export async function createPaidEcommerceOrderFromCheckoutSession(
         sessionId: session.id,
         orderId: session.orderId,
       })
+      await maybeSendOnlineOrderSms(db, existing as Record<string, unknown>)
       return { ok: true, orderId: session.orderId, duplicate: true }
     }
   }
@@ -101,6 +102,7 @@ export async function createPaidEcommerceOrderFromCheckoutSession(
       sessionId: session.id,
       orderId: existingBySession.id,
     })
+    await maybeSendOnlineOrderSms(db, existingBySession as Record<string, unknown>)
     return { ok: true, orderId: existingBySession.id, duplicate: true }
   }
 

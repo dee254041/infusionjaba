@@ -66,6 +66,7 @@ export const SHOP_OWNED_COLLECTIONS = new Set<string>([
   'shift_sms_dead_letter',
   'shift_notifications_log',
   'shift_user_sms_log',
+  'catha_staff_sms_logs',
   'critical_alerts',
   'catha_settings',
   'catha_staff_users',

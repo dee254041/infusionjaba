@@ -5,6 +5,7 @@ import type { ManualMpesaVerificationForApi } from '@/lib/catha-manual-mpesa-ver
 import { getCathaNotificationSettings } from '@/lib/catha-notification-settings'
 import { normalizePhoneNumbers } from '@/lib/phone-normalize'
 import { buildManualPaymentAlertSms } from '@/lib/catha-manual-mpesa-approval-sms-message'
+import { recordStaffSms } from '@/lib/catha-staff-sms-log'
 
 async function adminAlertPhones(db: Db, extra: string[]): Promise<string[]> {
   const admins = await db
@@ -49,7 +50,27 @@ export async function maybeSendManualMpesaApprovalSms(
       messagePreview: message.slice(0, 160),
     })
 
-    await sendJabaSmsStrict(message, phones)
+    try {
+      await sendJabaSmsStrict(message, phones)
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'sms_send_failed'
+      await recordStaffSms({
+        kind: 'manual_mpesa_approval',
+        phones,
+        message,
+        status: 'failed',
+        error: reason,
+        orderId: verification.orderId,
+      })
+      throw error
+    }
+    await recordStaffSms({
+      kind: 'manual_mpesa_approval',
+      phones,
+      message,
+      status: 'sent',
+      orderId: verification.orderId,
+    })
 
     console.log('[manual-mpesa-approval-sms] Sent successfully', {
       verificationId: verification.id,

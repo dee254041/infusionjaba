@@ -227,6 +227,7 @@ export const ROUTE_PERMISSION_MAP: Record<string, CanonicalPermissionKey | null>
   '/catha/reports': 'system.reports',
   '/catha/audit-logs': 'system.reports',
   '/catha/settings': 'system.settings',
+  '/catha/sms-logs': 'system.settings',
   '/catha/login': null,
   '/catha/signup': null,
   '/catha/waiting': null,

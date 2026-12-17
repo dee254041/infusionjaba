@@ -3,6 +3,8 @@ import { createShiftNotificationLog, ShiftNotificationType } from '@/lib/models/
 import { getShiftNotificationSettings } from '@/lib/models/shift-notification-settings'
 import { getDatabase } from '@/lib/mongodb'
 import { normalizePhoneNumbers } from '@/lib/jaba-sms'
+import { getCathaNotificationSettings } from '@/lib/catha-notification-settings'
+import { recordStaffSms } from '@/lib/catha-staff-sms-log'
 import { findRecentSuccessfulShiftNotificationByDedupeKey } from '@/lib/models/shift-notification-log'
 
 function shouldSend(type: ShiftNotificationType, settings: Awaited<ReturnType<typeof getShiftNotificationSettings>>) {
@@ -22,13 +24,8 @@ export async function sendShiftNotification(
 ) {
   const settings = await getShiftNotificationSettings()
   const db = await getDatabase('infusion_jaba')
-  const cathaSettings = await db.collection('catha_settings').findOne(
-    {},
-    { projection: { 'notifications.shiftNotificationPhones': 1 } }
-  )
-  const settingsPhones = Array.isArray(cathaSettings?.notifications?.shiftNotificationPhones)
-    ? cathaSettings.notifications.shiftNotificationPhones
-    : []
+  const cathaSettings = await getCathaNotificationSettings(db)
+  const settingsPhones = cathaSettings.shiftNotificationPhones
   const recipients = normalizePhoneNumbers([...settings.numbers, ...settingsPhones])
   console.log('[Shift SMS] dispatch request', {
     shiftId,
@@ -83,7 +80,26 @@ export async function sendShiftNotification(
       recipients,
       messagePreview: message.slice(0, 120),
     })
-    await sendJabaSmsStrict(message, recipients)
+    try {
+      await sendJabaSmsStrict(message, recipients)
+    } catch (error: any) {
+      await recordStaffSms({
+        kind: 'shift',
+        phones: recipients,
+        message,
+        status: 'failed',
+        error: error?.message || 'send_failed',
+        orderId: shiftId || null,
+      })
+      throw error
+    }
+    await recordStaffSms({
+      kind: 'shift',
+      phones: recipients,
+      message,
+      status: 'sent',
+      orderId: shiftId || null,
+    })
     await createShiftNotificationLog({
       shiftId,
       type,

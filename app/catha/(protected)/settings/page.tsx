@@ -1546,7 +1546,7 @@ export default function SettingsPage() {
           <div className="mb-4">
             <div className="flex flex-wrap items-center gap-2">
               <Button asChild variant="outline" size="sm">
-                <Link href="/catha/settings/sms-logs">Open SMS Logs</Link>
+                <Link href="/catha/sms-logs">Open SMS Logs</Link>
               </Button>
               {smsMetrics ? (
                 <>

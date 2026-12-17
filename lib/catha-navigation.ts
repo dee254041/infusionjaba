@@ -22,6 +22,7 @@ import {
   Brain,
   Clock3,
   ShieldCheck,
+  MessageSquare,
 } from 'lucide-react'
 import type { CanonicalPermissionKey } from './catha-access'
 
@@ -58,6 +59,7 @@ export const CATHA_NAV_ITEMS: CathaNavItem[] = [
   { name: 'Reports', href: '/catha/reports', icon: BarChart3, color: 'rose', permissionKey: 'system.reports' },
   { name: 'Workforce Hub', href: '/catha/workforce-hub', icon: Clock3, color: 'emerald', permissionKey: 'sales.posSales' },
   { name: 'Settings', href: '/catha/settings', icon: Settings, color: 'slate', permissionKey: 'system.settings' },
+  { name: 'SMS Logs', href: '/catha/sms-logs', icon: MessageSquare, color: 'sky', permissionKey: 'system.settings' },
 ]
 
 /**
@@ -107,6 +109,7 @@ export const CATHA_NAV_SECTIONS: CathaNavSection[] = [
       { name: 'User Management', href: '/catha/users', icon: Users, permissionKey: 'system.userManagement' },
       { name: 'Distributor Requests', href: '/catha/distributor-requests', icon: UserPlus2, permissionKey: 'management.distributorRequests' },
       { name: 'Settings', href: '/catha/settings', icon: Settings, permissionKey: 'system.settings' },
+      { name: 'SMS Logs', href: '/catha/sms-logs', icon: MessageSquare, permissionKey: 'system.settings' },
     ],
   },
 ]
