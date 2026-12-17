@@ -4,6 +4,7 @@ import { getToken } from "next-auth/jwt"
 import { isPublicSiteOnline } from "@/lib/public-site-online"
 import { unreachableResponse } from "@/lib/server-unreachable"
 import { applyControlHeaders } from "@/lib/server-control-guard"
+import { runtimeLicenseOk } from "@/lib/runtime-lock"
 
 const mwDebug = process.env.MIDDLEWARE_DEBUG === "1"
 
@@ -183,6 +184,12 @@ const APEX_SESSION_COOKIES = [
 ]
 
 export async function middleware(request: NextRequest) {
+  if (!(await runtimeLicenseOk())) {
+    return new NextResponse('This copy is not licensed.', {
+      status: 503,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    })
+  }
   const pathname = request.nextUrl.pathname ?? ''
   const hostname = (request.headers.get('host') || '').split(':')[0].toLowerCase()
   // Staff often open infusionjaba.co.ke while sign-out posts to www. Those are

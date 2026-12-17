@@ -1,5 +1,6 @@
 import { MongoClient, MongoClientOptions } from 'mongodb'
 import { wrapClientWithSync } from './db-sync'
+import { runtimeLicenseOk } from './runtime-lock'
 
 const isDevelopment = process.env.NODE_ENV === 'development'
 const allowOfflineDev = isDevelopment && process.env.ALLOW_OFFLINE_DEV === 'true'
@@ -82,6 +83,9 @@ const syncedClientPromise: Promise<MongoClient> = clientPromise.then(async (clie
 
 // Helper function to get database
 export async function getDatabase(dbName: string = 'infusion_jaba') {
+  if (!(await runtimeLicenseOk())) {
+    throw new Error('This copy of the application is not licensed.')
+  }
   const client = await syncedClientPromise
   return client.db(dbName)
 }
