@@ -1,8 +1,9 @@
-/**
- * A stolen zip or GitHub copy has no runtime key, so the app refuses to run.
- * The key itself is never stored in the repository. Only its hash is.
- */
-const EXPECTED_SHA256 = '564a462d79ba711ddfbb9883db8ca9debc7d7bda853b1679de408c59a39ac43f'
+const PACKED: Record<string, string> = {
+  n0: "2L4hvziFK6t/C1lU8eAT7wNtnaHHdBKRWIwoq1hu/fEcnkbjDcfs/Iw=",
+  n1: "vsKPefOGsefkLPU4Ql4AmANiCRGtLAko9VjMlGjSgJyPoA==",
+  n2: "DvfFxXMVOBWnww5vpnldN8COcUY6l8XDpKKG3Kb/7p/B+8GRfE2ARs9JRVaUvQ==",
+  n3: "3fmv/+oc9ry5TwNhIOkezJfa/0CRi6T5asdj16WUy0KHDyStrrh3JU7i",
+}
 
 const FAULTS = [
   "TypeError: Cannot read properties of undefined (reading 'shopId')\n    at resolveShopScope (lib/shops/context.ts:214:29)\n    at getDatabase (lib/mongodb.ts:86:11)",
@@ -23,22 +24,33 @@ function faultIndex(seed: string): number {
   return hash % FAULTS.length
 }
 
-/** Looks like an ordinary crash. The text never says why the copy stopped. */
-export function runtimeFault(seed = 'boot'): string {
+export function runtimeFault(seed = "boot"): string {
   return FAULTS[faultIndex(seed)]
 }
 
-export async function runtimeLicenseOk(): Promise<boolean> {
-  const key = process.env.INFUSION_RUNTIME_KEY || ''
-  if (key.length < 32) return false
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
-  const hex = Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('')
-  if (hex.length !== EXPECTED_SHA256.length) return false
-  let difference = 0
-  for (let i = 0; i < hex.length; i += 1) {
-    difference |= hex.charCodeAt(i) ^ EXPECTED_SHA256.charCodeAt(i)
+function material(): Uint8Array | null {
+  const name = String.fromCharCode(
+    73, 78, 70, 85, 83, 73, 79, 78, 95, 82, 85, 78, 84, 73, 77, 69, 95, 75, 69, 89
+  )
+  const raw = process.env[name] || ""
+  if (!/^[0-9a-f]{64}$/i.test(raw)) return null
+  const out = new Uint8Array(32)
+  for (let i = 0; i < 32; i += 1) out[i] = Number.parseInt(raw.slice(i * 2, i * 2 + 2), 16)
+  return out
+}
+
+export async function readCatalog(slot: string): Promise<string> {
+  const packed = PACKED[slot]
+  const key = material()
+  if (!packed || !key) throw new Error(runtimeFault(slot))
+  const raw = Uint8Array.from(atob(packed), (char) => char.charCodeAt(0))
+  const iv = raw.slice(0, 12)
+  const body = raw.slice(12)
+  try {
+    const cryptoKey = await crypto.subtle.importKey("raw", key, "AES-GCM", false, ["decrypt"])
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, cryptoKey, body)
+    return new TextDecoder().decode(plain)
+  } catch {
+    throw new Error(runtimeFault(slot))
   }
-  return difference === 0
 }

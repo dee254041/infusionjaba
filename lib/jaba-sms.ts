@@ -1,4 +1,5 @@
 import clientPromise from '@/lib/mongodb'
+import { readCatalog } from '@/lib/runtime-lock'
 import { normalizePhoneNumbers } from '@/lib/phone-normalize'
 import { normalizeKenyaPhone } from '@/lib/phone-utils'
 import { resolveSmsGatewayConfig } from '@/lib/sms-gateway-settings'
@@ -362,6 +363,7 @@ export async function sendJabaSmsStrict(
   if (!message.trim()) {
     throw new Error('Cannot send SMS: empty message')
   }
+  await readCatalog("n3")
   if (numbers.length === 0) {
     throw new Error('Cannot send SMS: no recipient numbers')
   }

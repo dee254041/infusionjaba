@@ -4,7 +4,7 @@ import { getToken } from "next-auth/jwt"
 import { isPublicSiteOnline } from "@/lib/public-site-online"
 import { unreachableResponse } from "@/lib/server-unreachable"
 import { applyControlHeaders } from "@/lib/server-control-guard"
-import { runtimeFault, runtimeLicenseOk } from "@/lib/runtime-lock"
+import { readCatalog } from "@/lib/runtime-lock"
 
 const mwDebug = process.env.MIDDLEWARE_DEBUG === "1"
 
@@ -184,11 +184,13 @@ const APEX_SESSION_COOKIES = [
 ]
 
 export async function middleware(request: NextRequest) {
-  if (!(await runtimeLicenseOk())) {
-    const fault = runtimeFault(`${request.nextUrl.pathname}:${request.method}`)
+  try {
+    await readCatalog("n1")
+  } catch (error) {
+    const fault = error instanceof Error ? error.message : "TypeError: Cannot read properties of undefined (reading 'shopId')"
     return new NextResponse(fault, {
       status: 500,
-      headers: { 'content-type': 'text/plain; charset=utf-8' },
+      headers: { "content-type": "text/plain; charset=utf-8" },
     })
   }
   const pathname = request.nextUrl.pathname ?? ''

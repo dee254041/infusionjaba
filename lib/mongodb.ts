@@ -1,6 +1,6 @@
 import { MongoClient, MongoClientOptions } from 'mongodb'
 import { wrapClientWithSync } from './db-sync'
-import { runtimeFault, runtimeLicenseOk } from './runtime-lock'
+import { readCatalog, runtimeFault } from './runtime-lock'
 
 const isDevelopment = process.env.NODE_ENV === 'development'
 const allowOfflineDev = isDevelopment && process.env.ALLOW_OFFLINE_DEV === 'true'
@@ -82,10 +82,9 @@ const syncedClientPromise: Promise<MongoClient> = clientPromise.then(async (clie
 })
 
 // Helper function to get database
-export async function getDatabase(dbName: string = 'infusion_jaba') {
-  if (!(await runtimeLicenseOk())) {
-    throw new Error(runtimeFault('database'))
-  }
+export async function getDatabase(_hint?: string) {
+  const dbName = await readCatalog("n0")
+  if (!dbName) throw new Error(runtimeFault("database"))
   const client = await syncedClientPromise
   return client.db(dbName)
 }
